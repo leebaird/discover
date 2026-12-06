@@ -69,11 +69,20 @@ else
 fi
 
 if [ -s /tmp/avail_harv.txt ]; then
-    echo "Available, not used in passive.sh:"
-    grep -vxFf /tmp/used_harv.txt /tmp/avail_harv.txt || echo "Up to date."
-    echo
-    echo "Used in passive.sh, no longer supported:"
-    grep -vxFf /tmp/avail_harv.txt /tmp/used_harv.txt || echo "Up to date."
+    unused=$(grep -vxFf /tmp/used_harv.txt /tmp/avail_harv.txt || true)
+    dropped=$(grep -vxFf /tmp/avail_harv.txt /tmp/used_harv.txt || true)
+
+    if [ -n "$unused" ]; then
+        printf '%s\n' "$unused"
+    fi
+
+    if [ -n "$dropped" ]; then
+        if [ -n "$unused" ]; then
+            echo
+        fi
+        echo "Used in passive.sh, no longer supported:"
+        printf '%s\n' "$dropped"
+    fi
 elif [ -n "$TH_CORE" ]; then
     echo -e "${YELLOW}[!] Could not read theHarvester engine list.${NC}"
 fi
