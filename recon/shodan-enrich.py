@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+
+# by Lee Baird (@discoverscripts)
+
 """Enrich Discover engagement hosts with Shodan host-by-IP data.
 
 Phase 1: collect unique public IPs from Active httpx output, query the

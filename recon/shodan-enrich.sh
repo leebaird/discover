@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 
-# Planning by Lee Baird (@discoverscripts)
-# Coded by Grok (xAI)
-#
+# by Lee Baird (@discoverscripts)
+
 # Enrich an engagement report with Shodan host-by-IP data (membership API).
 # Requires SHODAN_API_KEY (shell export or ~/.discover/api-keys). Soft-skips without a key.
 # Reads unique public IPs from tools/httpx.jsonl (run Active first).

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 
-# Planning by Lee Baird (@discoverscripts)
-# Coded by Grok (xAI)
-#
+# by Lee Baird (@discoverscripts)
+
 # Operator host scan launcher (Red Team quiet defaults).
 # Invoked via discover-scan: scheme or CLI:
 #   run-host-scan.sh <tool> <url> [software] [report_root] [ports]

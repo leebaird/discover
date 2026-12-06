@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # by Lee Baird (@discoverscripts)
-#
+
 # Fail fast: any unexpected command failure prints [!] and exits.
 
 set -euo pipefail

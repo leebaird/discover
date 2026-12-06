@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 
-# Planning by Lee Baird (@discoverscripts)
-# Coded by Grok (xAI)
-#
+# by Lee Baird (@discoverscripts)
+
 # Package a client-ready snapshot of a Discover engagement report.
 # Live tree stays operator mode. Client packages omit assets/report-mode.json.
 

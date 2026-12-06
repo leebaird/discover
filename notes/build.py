@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+
+# by Lee Baird (@discoverscripts)
+
 """Build static HTML notes site from .txt sources and manifest.json."""
 
 from __future__ import annotations

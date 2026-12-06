@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 
-# Planning by Lee Baird (@discoverscripts)
-# Coded by Grok (xAI)
-#
+# by Lee Baird (@discoverscripts)
+
 # Open an existing Discover report for additional testing.
 # Sets the current engagement so future host-scan launches know the report root.
 # Client ZIPs are separate exports; this path is always operator mode on the live tree.

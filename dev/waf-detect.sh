@@ -2,7 +2,7 @@
 
 # by ibrahimsql - WAF Detection Tool
 # Upgrades and bug fixes by Lee Baird (@discoverscripts)
-#
+
 # Dev menu scanner: writes under $HOME/data/waf-detection_*/.
 # Does not call Discover report helpers (f_report*, report.sh) or update recon HTML.
 

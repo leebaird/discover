@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-#
+
 # by John Kim
 # Thanks to Securicon, LLC. for sponsoring development
-#
+
 # Converts the Nessus plugin database into a CSV file with the following columns:
 #    Vulnerability, CVSS Base Score, Description, Solution, Published, Modified
 #

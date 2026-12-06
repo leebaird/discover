@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+
+# by Lee Baird (@discoverscripts)
+
 """Stamp the engagement homepage date (index.htm) to today.
 
 Discover reports show a single date under the home hero (#DATE# after passive,

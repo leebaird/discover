@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-# Planning by Lee Baird (@discoverscripts)
-# Coded by Grok (xAI)
+
+# by Lee Baird (@discoverscripts)
+
 """Write web.htm next to a host-scan artifact.
 
 The page is a list of ordinary links. Edge on Windows can open it the same

@@ -2,7 +2,7 @@
 
 # by ibrahimsql - Metasploit Web and API Security Scanner
 # Upgrades and bug fixes by Lee Baird (@discoverscripts)
-#
+
 # Dev menu scanner: writes under $HOME/data/web-api-scan_*/.
 # Does not call Discover report helpers (f_report*, report.sh) or update recon HTML.
 

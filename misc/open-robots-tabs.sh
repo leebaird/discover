@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 
-# Planning by Lee Baird (@discoverscripts)
-# Coded by Grok (xAI)
-#
+# by Lee Baird (@discoverscripts)
+
 # Open each Disallow directory URL from a robots host-scan run in Firefox
 # (same idea as multiTabs.sh option 3 / open-ffuf-tabs.sh).
 #

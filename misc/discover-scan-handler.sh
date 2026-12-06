@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 
-# Planning by Lee Baird (@discoverscripts)
-# Coded by Grok (xAI)
-#
+# by Lee Baird (@discoverscripts)
+
 # Desktop protocol handler for discover-scan: URLs.
 # Example: discover-scan://nikto?url=https%3A%2F%2Fhost&software=Drupal%3A7
 

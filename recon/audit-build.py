@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-# Planning by Lee Baird (@discoverscripts)
-# Coded by Grok (xAI)
+
+# by Lee Baird (@discoverscripts)
+
 """Build Audit page HTML for a Discover engagement report."""
 
 from __future__ import annotations

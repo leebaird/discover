@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-# Planning by Lee Baird (@discoverscripts)
-# Coded by Grok (xAI)
+
+# by Lee Baird (@discoverscripts)
+
 """Discover operator config under ~/.discover (API keys, name, view timezone).
 
 Google Sheet URL is per engagement (`<report>/tools/op-notes-url`), not here.

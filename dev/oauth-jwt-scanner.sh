@@ -2,7 +2,7 @@
 
 # by ibrahimsql - OAuth/JWT Security Scanner
 # Upgrades and bug fixes by Lee Baird (@discoverscripts)
-#
+
 # Dev menu scanner: writes under $HOME/data/oauth-jwt-scan_*/.
 # Does not call Discover report helpers (f_report*, report.sh) or update recon HTML.
 

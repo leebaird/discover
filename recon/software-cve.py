@@ -1,3 +1,5 @@
+# by Lee Baird (@discoverscripts)
+
 """Map Discover software version labels to NVD CVEs / CVSS scores.
 
 Results are cached under the report tools directory so active report rebuilds

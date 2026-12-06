@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # by Lee Baird (@discoverscripts)
-#
+
 # Interactive (Domain menu legacy / CLI): prompts for report + manual TSV.
 # Non-interactive (statusd / UI): --report <path> [--manual <path>] [--json]
 

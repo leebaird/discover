@@ -1,3 +1,5 @@
+# by Lee Baird (@discoverscripts)
+
 import html
 import importlib.util
 import json

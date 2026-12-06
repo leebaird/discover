@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # by Lee Baird (@discoverscripts)
-#
+
 # Interactive: prompts for source file + report.
 # Non-interactive (statusd / UI): --report <path> --source <path> [--json]
 

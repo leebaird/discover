@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+
+# by Lee Baird (@discoverscripts)
+
 """Merge another operator's Discover report package into a live engagement.
 
 Usage:

@@ -1,5 +1,6 @@
 #!/usr/bin/python3
-# Created by Jay Townsend and Lee Baird
+
+# by Jay Townsend and Lee Baird  (@discoverscripts)
 
 import argparse
 import binascii

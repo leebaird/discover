@@ -1,5 +1,7 @@
 #!/bin/bash
 
+# by Lee Baird (@discoverscripts)
+
 cp tmux.conf "$HOME"/.tmux.conf
 cp vimrc "$HOME"/.vimrc
 

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 
-# Planning by Lee Baird (@discoverscripts)
-# Coded by Grok (xAI)
-#
+# by Lee Baird (@discoverscripts)
+
 # Open each unique URL from an ffuf JSON results file in Firefox (one process
 # per tab, same pattern as open-cve-tabs.sh / recon/domain.sh).
 #

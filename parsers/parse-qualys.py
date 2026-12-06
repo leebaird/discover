@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-#
+
 # by John Kim
+
 # Thanks to Securicon, LLC. for sponsoring development
 # Ported to python3 by Jay Townsend 2021-10-11
 # -*- coding:utf-8 -*-

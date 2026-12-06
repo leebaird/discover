@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+
+# by Lee Baird (@discoverscripts)
+
 """Threat intel for software already in an engagement.
 
 Watches the Software versions cache. Check now records

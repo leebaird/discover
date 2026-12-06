@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 
-# Planning by Lee Baird (@discoverscripts)
-# Coded by Grok (xAI)
-#
+# by Lee Baird (@discoverscripts)
+
 # Make pipx-installed droopescan work on Python 3.12+:
 #   - cement still imports removed stdlib 'imp' → patch to importlib
 #   - droopescan uses distutils.util.strtobool → ensure setuptools

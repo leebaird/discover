@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 
-# Planning by Lee Baird (@discoverscripts)
-# Coded by Grok (xAI)
-#
+# by Lee Baird (@discoverscripts)
+
 # Open theHarvester API key file in the desktop default app.
 # Audit Config → APIs uses this (discover-theharvester: or statusd).
 #
