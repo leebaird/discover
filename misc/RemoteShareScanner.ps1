@@ -296,10 +296,14 @@ function Invoke-WithTimeout {
 
 # Initialize output
 if (Test-Path $OutputFile) { Remove-Item $OutputFile -Force }
-Write-SummaryLine "=== Remote Share Scanner ==="
-Write-SummaryLine "Started: $(Get-Date)"
+Write-SummaryLine ""
+Write-SummaryLine "Remote Share Scanner"
+Write-SummaryLine "by Lee Baird (@discoverscripts)"
+Write-SummaryLine "$(Get-Date)"
 $adminFallback = $(if ($IncludeAdminShares) { "on" } else { "off" })
-Write-SummaryLine "Max depth: $MaxDepth | Connect timeout: ${ConnectTimeoutSeconds}s | C$ fallback: $adminFallback"
+Write-SummaryLine "Max depth: $MaxDepth"
+Write-SummaryLine "Connect timeout: ${ConnectTimeoutSeconds}s"
+Write-SummaryLine "C$ fallback: $adminFallback"
 Write-SummaryLine ""
 
 if ($ConnectTimeoutSeconds -lt 1) {
@@ -333,18 +337,17 @@ foreach ($ip in $ips) {
     $hostsAttempted++
     $ipcConnected = $false
 
-    Write-SummaryLine "========================================"
-    Write-SummaryLine "IP: $ip"
+    Write-SummaryLine "$ip"
     Write-SummaryLine "========================================"
 
     try {
         Write-SummaryLine "Checking port 445."
         if (-not (Test-Port -Computer $ip -Port 445 -TimeoutMs $portTimeoutMs)) {
-            Write-SummaryLine "  Port 445 not reachable - skipping this host."
+            Write-SummaryLine "Port 445 not reachable."
             Write-SummaryLine ""
             continue
         }
-        Write-SummaryLine "  Port 445 is open."
+        Write-SummaryLine "Port 445 is open."
 
         # net view has no credential switch. A session has to exist first.
         # A second logon fails with error 1219 while an old session to that host exists.
@@ -491,7 +494,10 @@ foreach ($ip in $ips) {
     }
 }
 
-Write-SummaryLine "=== Scan Complete: $(Get-Date) ==="
+Write-SummaryLine "========================================"
+Write-SummaryLine ""
+Write-SummaryLine "Scan Complete: $(Get-Date)"
+Write-SummaryLine ""
 Write-SummaryLine "Hosts enumerated: $hostsSucceeded of $hostsAttempted"
 Write-Host "`nFull results written to: $OutputFile"
 if ($hostsSucceeded -eq 0) { exit 1 }
