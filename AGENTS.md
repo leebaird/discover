@@ -7,6 +7,15 @@ Conventions agreed with the operator for Discover development. **Read and follow
 - **Never use three periods in a row (`...`) at the end of a sentence.** End with a single period (`.`).
 - Same for Unicode ellipsis (`…`) in operator-facing text (logs, UI status lines, scan `output.txt`, help copy): use a single `.` when finishing a sentence. Do not write “Running…”, “Updating…”, or “pre-check (15s)…”.
 - Mid-list “and more” truncation in docs/comments is fine when not sentence-final (e.g. `2xx,301,302,...` as a list tail). Prefer plain ASCII over fancy punctuation in plain-text scan logs.
+- **Author line:** a blank line before and after `# by Lee Baird (@discoverscripts)` in a script header. `discover.sh` keeps its thanks list after that line. Leave the Grok thanks line in `discover.sh` only.
+
+```
+#!/usr/bin/env python3
+
+# by Lee Baird (@discoverscripts)
+
+"""Download the latest Nessus Pro scan as CSV.
+```
 
 ## Shell (`if`)
 
