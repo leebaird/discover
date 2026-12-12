@@ -37,6 +37,16 @@ Conventions agreed with the operator for Discover development. **Read and follow
 
 - **Only commit when the operator explicitly asks** (e.g. “do a commit”). Do not commit proactively after finishing a feature or when they only ask whether a commit is needed.
 
+## File modes
+
+- Directories are `755`.
+- Shell scripts (`*.sh`) are `755`. Git stores them as executable (`100755`).
+- These Python programs are `755` and stay executable in Git: `dev/lib/open-redirect-scanner/engine.py`, `dev/lib/sensitive-scanner/engine.py`, `dev/lib/sensitive-scanner/filescan.py`, `dev/lib/waf-detect/wafw00f_run.py`, `dev/lib/web-api-scanner/msf_parse.py`, `misc/host-scan-statusd.py`, and `notes/build.py`.
+- `misc/nessus-report.py` is `644`. Run it with `python3`.
+- Every other tracked file is `644`, including `*.txt`, `*.ps1`, and the other `*.py` files. The `.githooks` programs are executable.
+- `775` and `664` are group-write drift from umask `002`. Git does not store that difference. `misc/normalize-permissions.sh` puts the tree back. `.githooks` runs it after checkout, merge, and rebase. Each clone needs `git config core.hooksPath .githooks`.
+- A new shell script is `755`. A new Python file is `644` unless its path is added to the executable list in `misc/normalize-permissions.sh` and in this section.
+
 ## `old/` folder
 
 - **`old/` is not part of the Discover framework.** It holds personal/legacy scripts from earlier work that are unrelated to Discover’s recon/scan/report flow.

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+
+# by Lee Baird (@discoverscripts)
+
+root=$(git rev-parse --show-toplevel)
+exec "$root/misc/normalize-permissions.sh" --quiet
