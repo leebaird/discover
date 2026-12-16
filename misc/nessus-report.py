@@ -4,6 +4,8 @@
 
 """Download the latest Nessus Pro scan.
 
+Also write ip:port files for the discovered HTTP services and the discovered HTTPS services.
+
 On the first run, create ~/.discover/nessus with mode 600:
 
     IP=
@@ -17,6 +19,7 @@ from __future__ import annotations
 
 import csv
 import io
+import ipaddress
 import json
 import os
 import re
@@ -103,6 +106,10 @@ COLUMN_WIDTHS = {
 INTEGER = re.compile(r"0|[1-9][0-9]*")
 NUMBER = re.compile(r"(?:0|[1-9][0-9]*)(?:\.[0-9]+)?")
 NUMBER_COLUMNS = {"CVSS v3"}
+HTTP_SERVICES = {"http", "https", "www"}
+HTTPS_PORTS = {443, 8443, 4443, 9443, 10443, 7443, 8843, 5986}
+SERVICE_PLUGIN = 22964
+PORT_LABEL = re.compile(r"^(\d+)\s*/\s*([^/\s]+)\s*/\s*(.*?)\s*$")
 
 
 def die(message: str) -> None:
@@ -232,6 +239,56 @@ def collapse_blank_rows(value: str) -> str:
 def safe_name(name: str) -> str:
     cleaned = re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip("-.")
     return cleaned or "nessus-scan"
+
+
+def http_target(address: ipaddress.IPv4Address | ipaddress.IPv6Address, port: int) -> str:
+    if address.version == 6:
+        return f"[{address}]:{port}"
+    return f"{address}:{port}"
+
+
+def https_service(service: str, output: object, port: int) -> bool:
+    if service.lower() == "https" or port in HTTPS_PORTS:
+        return True
+    text = str(output or "").lower()
+    return "through tls" in text or "through ssl" in text
+
+
+def http_targets(payload: dict) -> tuple[list[str], list[str]]:
+    found: dict[tuple[int, int, int], tuple[bool, str]] = {}
+    outputs = payload.get("outputs") if isinstance(payload, dict) else None
+    if not isinstance(outputs, list):
+        return [], []
+    for item in outputs:
+        if not isinstance(item, dict):
+            continue
+        ports = item.get("ports")
+        if not isinstance(ports, dict):
+            continue
+        for label, hosts in ports.items():
+            match = PORT_LABEL.match(str(label).strip())
+            if match is None or not isinstance(hosts, list):
+                continue
+            port_text, proto, service = match.groups()
+            if proto.lower() != "tcp" or service.lower() not in HTTP_SERVICES:
+                continue
+            port = int(port_text)
+            secure = https_service(service, item.get("plugin_output"), port)
+            for host in hosts:
+                if not isinstance(host, dict):
+                    continue
+                name = str(host.get("hostname") or host.get("host-ip") or "").strip()
+                try:
+                    address = ipaddress.ip_address(name)
+                except ValueError:
+                    continue
+                key = (address.version, int(address), port)
+                previous = found.get(key)
+                if previous is None or (secure and not previous[0]):
+                    found[key] = (secure, http_target(address, port))
+    http = [found[key][1] for key in sorted(found) if not found[key][0]]
+    https = [found[key][1] for key in sorted(found) if found[key][0]]
+    return http, https
 
 
 def shape_csv(raw: bytes) -> bytes:
@@ -503,7 +560,24 @@ def main() -> None:
     dest.write_bytes(shape_csv(raw))
     workbook = dest.with_suffix(".xlsx")
     csv_to_xlsx(dest, workbook, name)
+    dest.unlink()
     print(f"Saved: ~/{workbook.relative_to(Path.home())}")
+
+    raw, _ = nessus_request(
+        f"{base}/scans/{scan_id}/plugins/{SERVICE_PLUGIN}",
+        access_key,
+        secret_key,
+    )
+    try:
+        plugin = json.loads(raw.decode("utf-8"))
+    except json.JSONDecodeError:
+        die("Nessus did not return service detection results.")
+    http_lines, https_lines = http_targets(plugin)
+    for suffix, lines in (("http", http_lines), ("https", https_lines)):
+        listing = dest.with_name(f"{dest.stem}-{suffix}.txt")
+        listing.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
+        listing.chmod(0o644)
+        print(f"Saved: ~/{listing.relative_to(Path.home())}")
     print()
     cache = Path(__file__).resolve().parent / "__pycache__"
     if cache.is_dir():
