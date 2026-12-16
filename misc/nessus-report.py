@@ -20,6 +20,7 @@ import io
 import json
 import os
 import re
+import shutil
 import ssl
 import stat
 import sys
@@ -504,6 +505,9 @@ def main() -> None:
     csv_to_xlsx(dest, workbook, name)
     print(f"Saved: ~/{workbook.relative_to(Path.home())}")
     print()
+    cache = Path(__file__).resolve().parent / "__pycache__"
+    if cache.is_dir():
+        shutil.rmtree(cache)
 
 
 if __name__ == "__main__":
