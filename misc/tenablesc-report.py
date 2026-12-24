@@ -15,7 +15,51 @@ The IP may include a port. When it does not, 443 is used.
 REPORT is the template name. When it is empty and only one template exists, that template is run.
 
 The workbook left-aligns each column, center-aligns the header, fills that header light green, and filters every column.
+Plugin and Port are stored as numbers.
 Port cells that are 0 are cleared. Exploit? cells that are No are cleared.
+A leading Plugin Output line is removed, along with a blank line under it.
+The next line loses its leading white space.
+A blank Plugin Output cell is a single space.
+Four blank lines in a row become two.
+Two blank lines in a row become one.
+Fixed and Installed lose the bullet and the leading spaces.
+A Windows path bullet is removed.
+A spaced E:\\ bullet is removed.
+Two spaces before C:\\ are removed.
+Four spaces before SOFTWARE are removed.
+Two spaces before High Strength are removed.
+Two spaces before Install path are removed.
+Two spaces before Fixes are removed.
+Two spaces before Security End are removed.
+Two spaces before Time since are removed.
+Two spaces before Potential Vulnerability are removed.
+Two spaces before Component are removed.
+Two spaces before Missing patch are removed.
+The Ubuntu ESM lines are removed.
+The Redis INFO request line and the two blank lines under it are removed.
+The kernel reboot line is removed.
+A line that contains Nessus collected the following is removed.
+A line that contains Nessus was able to detect the vulnerability by is removed.
+A line that contains the snip marker is removed.
+The Ubuntu NOTE line is removed.
+The Red Hat subscription line is removed.
+The Extended Update Support repository line is removed.
+The paid RHEL subscription line is removed.
+The Redis Server heading is removed.
+A leading space before Response from and Detected Gateway is removed.
+Two spaces before Malware are removed.
+The End of support label loses its extra spaces.
+Two spaces before End of support are removed.
+Two spaces before Latest version are removed.
+Two spaces before SQL Server are removed.
+Four spaces before Remote version are removed.
+The Should be label loses its leading spaces and keeps two spaces between the words.
+Bullets before mDNS, SOFTWARE, SSLv2, SSLv3, and SYSTEM are removed.
+The hostname label is tightened to a single space before the colon.
+An empty See Also, CVE, or CVSS V3 Base Score cell is a single space.
+A CVSS V3 Base Score of 10.0 becomes 10.
+A Low, Medium, or High row that contains SEoL becomes Critical.
+Rows named ICMP Timestamp Request Remote Date Disclosure and Ping the remote host are removed.
 Rows whose Plugin cell does not start with a number are removed.
 Rows are sorted by Plugin Name.
 """
@@ -50,6 +94,26 @@ POLL_SECONDS = 2
 POLL_LIMIT = 30 * 60
 FINISHED = {"completed"}
 FAILED = {"error", "stopped"}
+DROP_NAMES = {
+    "ICMP Timestamp Request Remote Date Disclosure",
+    "Ping the remote host",
+}
+INTEGER = re.compile(r"0|[1-9][0-9]*")
+NUMBER_COLUMNS = {"plugin", "plugin id", "port"}
+UBUNTU_ESM_LINES = (
+    "available in Ubuntu ESM repositories. Access to these package security updates",
+    "require an Ubuntu Pro subscription.",
+)
+REDIS_INFO = "An unauthenticated INFO request to the Redis Server returned the following:"
+KERNEL_REBOOT = "This system requires a reboot to begin using the patched kernel level."
+NESSUS_COLLECTED = "Nessus collected the following"
+NESSUS_DETECT = "Nessus was able to detect the vulnerability by"
+SNIP_MARKER = "------------------------------ snip ------------------------------"
+UBUNTU_NOTE = re.compile(r"NOTE:\s+This vulnerability check contains fixes that apply to")
+RHEL_PACKAGES = "packages only available in the Red Hat Enterprise Linux"
+RHEL_EUS = "Extended Update Support repository."
+RHEL_SUBSCRIPTION = "Access to this repository requires a paid RHEL subscription."
+REDIS_SERVER = "# Server"
 REPORT_TYPES = {"arf", "asr", "csv", "lasr", "pdf", "rtf"}
 CONTENT_TYPES = {
     "application/pdf": "pdf",
@@ -319,6 +383,35 @@ def download_report(
     return disposition, content_type
 
 
+def clean_plugin_output(value: str) -> str:
+    lines = value.splitlines()
+    if lines and lines[0].lstrip().startswith("Plugin Output:"):
+        del lines[0]
+    while lines and not lines[0].strip():
+        del lines[0]
+    if lines:
+        lines[0] = lines[0].lstrip()
+    collapsed = []
+    index = 0
+    while index < len(lines):
+        if lines[index].strip():
+            collapsed.append(lines[index])
+            index += 1
+            continue
+        end = index
+        while end < len(lines) and not lines[end].strip():
+            end += 1
+        count = end - index
+        if count == 4:
+            collapsed.extend(["", ""])
+        elif count == 2:
+            collapsed.append("")
+        else:
+            collapsed.extend(lines[index:end])
+        index = end
+    return "\n".join(collapsed)
+
+
 def column_index(header: list[str], name: str) -> int | None:
     wanted = name.casefold()
     for index, label in enumerate(header):
@@ -335,6 +428,11 @@ def shape_rows(rows: list[list[str]]) -> tuple[list[list[str]], int]:
     port = column_index(header, "Port")
     exploit = column_index(header, "Exploit?")
     plugin_name = column_index(header, "Plugin Name")
+    plugin_output = column_index(header, "Plugin Output")
+    see_also = column_index(header, "See Also")
+    cve = column_index(header, "CVE")
+    cvss = column_index(header, "CVSS V3 Base Score")
+    severity = column_index(header, "Severity")
     missing = [
         label
         for label, index in (
@@ -342,6 +440,11 @@ def shape_rows(rows: list[list[str]]) -> tuple[list[list[str]], int]:
             ("Port", port),
             ("Exploit?", exploit),
             ("Plugin Name", plugin_name),
+            ("Plugin Output", plugin_output),
+            ("See Also", see_also),
+            ("CVE", cve),
+            ("CVSS V3 Base Score", cvss),
+            ("Severity", severity),
         )
         if index is None
     ]
@@ -360,10 +463,88 @@ def shape_rows(rows: list[list[str]]) -> tuple[list[list[str]], int]:
             row = row[:width]
         if not row[plugin].lstrip()[:1].isdigit():
             continue
+        if row[plugin_name] in DROP_NAMES:
+            continue
         if row[port].strip() == "0":
             row[port] = ""
         if row[exploit].strip() == "No":
             row[exploit] = ""
+        output = clean_plugin_output(row[plugin_output])
+        output = "\n".join(
+            line
+            for line in output.splitlines()
+            if KERNEL_REBOOT not in line
+            and NESSUS_COLLECTED not in line
+            and NESSUS_DETECT not in line
+            and SNIP_MARKER not in line
+            and RHEL_PACKAGES not in line
+            and RHEL_EUS not in line
+            and RHEL_SUBSCRIPTION not in line
+            and line.strip() != REDIS_SERVER
+            and not UBUNTU_NOTE.search(line)
+            and not any(marker in line for marker in UBUNTU_ESM_LINES)
+        ).lstrip("\n")
+        lines = output.splitlines()
+        kept_lines = []
+        index = 0
+        while index < len(lines):
+            if lines[index].strip() == REDIS_INFO:
+                index += 1
+                blank = 0
+                while blank < 2 and index < len(lines) and not lines[index].strip():
+                    index += 1
+                    blank += 1
+                continue
+            kept_lines.append(lines[index])
+            index += 1
+        output = "\n".join(kept_lines).lstrip("\n")
+        output = output.replace("  - Fixed", "Fixed").replace("  - Installed", "Installed")
+        for old, new in (
+            (" Detected Gateway", "Detected Gateway"),
+            (" Response from", "Response from"),
+            ("  Fixed", "Fixed"),
+            ("  Fixes", "Fixes"),
+            ("  Security End", "Security End"),
+            ("  Time since", "Time since"),
+            ("  Potential Vulnerability", "Potential Vulnerability"),
+            ("  Installed", "Installed"),
+            ("  Malware", "Malware"),
+            ("  End of  support", "End of support"),
+            ("  End of support", "End of support"),
+            ("  Latest version", "Latest version"),
+            ("  SQL Server", "SQL Server"),
+            ("    Remote version", "Remote version"),
+            ("    Should be", "Should  be"),
+            ("  Path", "Path"),
+            ("  Install path", "Install path"),
+            ("  Required", "Required"),
+            ("  RP", "RP"),
+            ("  Version", "Version"),
+            ("  - SYSTEM", "SYSTEM"),
+            ("- C:\\", "C:\\"),
+            ("  C:\\", "C:\\"),
+            ("  - E:\\", "E:\\"),
+            ("  High Strength", "High Strength"),
+            ("  Component", "Component"),
+            ("  Missing patch", "Missing patch"),
+            ("- Installed", "Installed"),
+            ("- mDNS", "mDNS"),
+            ("- SOFTWARE", "SOFTWARE"),
+            ("    SOFTWARE", "SOFTWARE"),
+            ("- SSLv2", "SSLv2"),
+            ("- SSLv3", "SSLv3"),
+            ("- SYSTEM", "SYSTEM"),
+            ("hostname       :", "hostname :"),
+        ):
+            output = output.replace(old, new)
+        row[plugin_output] = output if output.strip() else " "
+        for index in (see_also, cve, cvss):
+            if not row[index].strip():
+                row[index] = " "
+        if row[cvss].strip() == "10.0":
+            row[cvss] = "10"
+        if "SEoL" in "".join(row) and row[severity].strip().casefold() in {"low", "medium", "high"}:
+            row[severity] = "Critical"
         kept.append(row)
     kept.sort(key=lambda item: item[plugin_name].casefold())
     return [header] + kept, plugin_name
@@ -386,16 +567,35 @@ def xml_text(value: str) -> str:
 
 def write_workbook(rows: list[list[str]], xlsx_path: Path, plugin_name: int) -> None:
     header = rows[0]
+    numbers = {
+        index
+        for index, label in enumerate(header)
+        if label.strip().casefold() in NUMBER_COLUMNS
+    }
     sheet: list[str] = [
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
         '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
-        "<sheetData>",
     ]
+    if numbers:
+        sheet.append("<cols>")
+        for index in sorted(numbers):
+            column = index + 1
+            sheet.append(f'<col min="{column}" max="{column}" width="10" customWidth="1" style="2"/>')
+        sheet.append("</cols>")
+    sheet.append("<sheetData>")
     for row_number, row in enumerate(rows, start=1):
         cells: list[str] = []
         for index, value in enumerate(row):
             ref = f"{column_letter(index + 1)}{row_number}"
-            style = "1" if row_number == 1 else "0"
+            if row_number == 1:
+                style = "1"
+            elif index in numbers:
+                style = "2"
+            else:
+                style = "0"
+            if row_number > 1 and index in numbers and INTEGER.fullmatch(value.strip()):
+                cells.append(f'<c r="{ref}" s="{style}" t="n"><v>{value.strip()}</v></c>')
+                continue
             if value == "":
                 cells.append(f'<c r="{ref}" s="{style}"/>')
                 continue
@@ -452,9 +652,10 @@ def write_workbook(rows: list[list[str]], xlsx_path: Path, plugin_name: int) -> 
 </fills>
 <borders count="1"><border/></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="2">
+<cellXfs count="3">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left"/></xf>
 <xf numFmtId="0" fontId="0" fillId="2" borderId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf>
+<xf numFmtId="1" fontId="0" fillId="0" borderId="0" applyFont="1" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left"/></xf>
 </cellXfs>
 </styleSheet>
 """,
