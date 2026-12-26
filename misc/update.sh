@@ -1573,15 +1573,15 @@ if ! command -v rustc &> /dev/null; then
     echo
 fi
 
-if [ -d /usr/share/wordlists/seclists/.git ]; then
-    echo -e "${BLUE}Updating SecLists.${NC}"
-    cd /usr/share/wordlists/seclists/ || exit ; git pull
-    echo
-else
-    echo -e "${YELLOW}Installing SecLists.${NC}"
-    git clone https://github.com/danielmiessler/seclists /usr/share/wordlists/seclists
-    echo
-fi
+#if [ -d /usr/share/wordlists/seclists/.git ]; then
+#    echo -e "${BLUE}Updating SecLists.${NC}"
+#    cd /usr/share/wordlists/seclists/ || exit ; git pull
+#    echo
+#else
+#    echo -e "${YELLOW}Installing SecLists.${NC}"
+#    git clone https://github.com/danielmiessler/seclists /usr/share/wordlists/seclists
+#    echo
+#fi
 
 if [ -d /opt/SharpCollection/.git ]; then
     echo -e "${BLUE}Updating SharpCollection.${NC}"
