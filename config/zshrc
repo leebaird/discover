@@ -226,6 +226,6 @@ alias lc='ls -1 | wc -l'
 alias ms='msfdb stop'
 alias smb='impacket-smbserver share . -smb2support'
 alias sip='sort -n -u -t . -k 1,1 -k 2,2 -k 3,3 -k 4,4'
-alias th='cd "$HOME/theHarvester" && uv sync && source .venv/bin/activate'
+alias th='cd /opt/theHarvester && source .venv/bin/activate'
 alias update='echo ; echo "Updating Grok." ; grok update ; echo ; echo "Updating the OS." ; sudo apt update ; sudo apt -y upgrade ; sudo apt -y dist-upgrade ; sudo apt -y autoremove ; sudo apt -y autoclean ; sudo updatedb'
 

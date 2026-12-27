@@ -45,7 +45,7 @@ if [[ ! $DOMAIN =~ ^([a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9]\.)+[a-zA-Z]+[aeiou
     exit 1
 fi
 
-TH_DIR="$HOME/theHarvester"
+TH_DIR="/opt/theHarvester"
 WORK_DIR="$HOME/${DOMAIN}-test"
 
 # Keep in lockstep with recon/passive.sh. Split is theHarvester README "API key":
@@ -57,13 +57,11 @@ sources_api=(bevigil brave bufferoverun builtwith censys criminalip dehashed dns
 
 mkdir -p "$WORK_DIR" || { echo -e "${RED}[!] Cannot create $WORK_DIR${NC}" >&2; exit 2; }
 
-cd "$TH_DIR" || { echo -e "${RED}[!] Cannot cd to $TH_DIR${NC}" >&2; exit 3; }
+cd "$WORK_DIR" || { echo -e "${RED}[!] Cannot cd to $WORK_DIR${NC}" >&2; exit 3; }
 
 echo
-echo "[*] Updating packages."
-uv sync || echo -e "${YELLOW}Warning: uv sync failed – continuing.${NC}"
 # shellcheck disable=SC1091
-source .venv/bin/activate || { echo -e "${RED}[!] Failed to activate venv.${NC}" >&2; exit 4; }
+source "$TH_DIR/.venv/bin/activate" || { echo -e "${RED}[!] Failed to activate venv.${NC}" >&2; exit 4; }
 
 echo
 

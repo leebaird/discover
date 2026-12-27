@@ -12,7 +12,7 @@
 set -euo pipefail
 
 FILE="${HOME}/.theHarvester/api-keys.yaml"
-SRC="${HOME}/theHarvester/theHarvester/data/api-keys.yaml"
+SRC="/opt/theHarvester/theHarvester/data/api-keys.yaml"
 
 if [ ! -f "$FILE" ]; then
     if [ ! -f "$SRC" ]; then

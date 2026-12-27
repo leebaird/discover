@@ -589,74 +589,51 @@ run_harvester() {
     ((COUNT++))
 }
 
-find_theharvester_dir() {
-    local harvester_dir
-
-    if [ -d "$HOME/theHarvester" ]; then
-        printf '%s\n' "$HOME/theHarvester"
-        return 0
-    fi
-
-    harvester_dir=$(find "$HOME" -type d -name theHarvester 2>/dev/null | sort | head -n 1)
-
-    if [ -n "$harvester_dir" ]; then
-        printf '%s\n' "$harvester_dir"
-        return 0
-    fi
-
-    return 1
-}
-
 f_theharvester() {
-    local harvester_dir
     local source
 
     echo "theHarvester"
 
-    if ! harvester_dir=$(find_theharvester_dir); then
-        echo "    [!] theHarvester directory not found under $HOME."
+    if [ ! -x /opt/theHarvester/.venv/bin/theHarvester ]; then
+        echo "    [!] theHarvester is not installed in /opt/theHarvester."
         echo
         return 0
     fi
 
-    cd "$harvester_dir" || return 1
-    uv sync --all-groups
-    source .venv/bin/activate
+    cd "$DISCOVER" || return 1
+    # shellcheck disable=SC1091
+    source /opt/theHarvester/.venv/bin/activate
 
     for source in "${sources_no_api[@]}"; do
         run_harvester "$source"
     done
 
-    mv z* "$DISCOVER" 2>/dev/null
     deactivate
-    cd "$DISCOVER" || return 1
     find . -type f -empty -delete
     echo
 }
 
 f_theharvester_api() {
-    local harvester_dir
     local source
 
     echo "theHarvester (API)"
     echo "    These sources use a provider API key (required or optional)."
 
-    if ! harvester_dir=$(find_theharvester_dir); then
-        echo "    [!] theHarvester directory not found under $HOME."
+    if [ ! -x /opt/theHarvester/.venv/bin/theHarvester ]; then
+        echo "    [!] theHarvester is not installed in /opt/theHarvester."
         echo
         return 0
     fi
 
-    cd "$harvester_dir" || return 1
-    source .venv/bin/activate
+    cd "$DISCOVER" || return 1
+    # shellcheck disable=SC1091
+    source /opt/theHarvester/.venv/bin/activate
 
     for source in "${sources_api[@]}"; do
         run_harvester "$source"
     done
 
-    mv z* "$DISCOVER" 2>/dev/null
     deactivate
-    cd "$DISCOVER" || return 1
     find . -type f -empty -delete
     echo
 }

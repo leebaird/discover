@@ -41,7 +41,7 @@ echo
 echo -e "${BLUE}theHarvester modules available for passive.sh${NC}"
 echo -e "${BLUE}==============================================${NC}"
 
-TH_ROOT="$HOME/theHarvester"
+TH_ROOT="/opt/theHarvester"
 TH_CORE="$TH_ROOT/theHarvester/lib/core.py"
 TH_CATALOG="$TH_ROOT/theHarvester/lib/source_catalog.py"
 TH_PY="$TH_ROOT/.venv/bin/python"

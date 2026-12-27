@@ -1624,6 +1624,87 @@ elif [ -n "$(f_go_bin)" ]; then
     echo
 fi
 
+# theHarvester. Alphabetical: after subfinder, before TigerVNC.
+f_theharvester_uv(){
+    local uv_bin="" op_home=""
+
+    if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
+        op_home=$(getent passwd "$SUDO_USER" | cut -d: -f6)
+    fi
+
+    if [ -n "$op_home" ] && [ -x "${op_home}/.local/bin/uv" ]; then
+        uv_bin="${op_home}/.local/bin/uv"
+    elif command -v uv >/dev/null 2>&1; then
+        uv_bin=$(command -v uv)
+    fi
+
+    if [ -z "$uv_bin" ]; then
+        echo "uv not found. Skipping theHarvester environment sync."
+        return 1
+    fi
+
+    (cd /opt/theHarvester && "$uv_bin" sync -q) || (cd /opt/theHarvester && "$uv_bin" sync) || true
+}
+
+f_theharvester_home(){
+    if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
+        getent passwd "$SUDO_USER" | cut -d: -f6
+    else
+        printf '%s\n' "${HOME:-}"
+    fi
+}
+
+th_home=$(f_theharvester_home)
+
+if [ ! -d /opt/theHarvester/.git ] && [ -n "$th_home" ] && [ -d "$th_home/theHarvester/.git" ]; then
+    echo -e "${BLUE}Moving theHarvester to /opt/theHarvester.${NC}"
+    mv "$th_home/theHarvester" /opt/theHarvester
+    rm -rf /opt/theHarvester/.venv
+    echo
+fi
+
+if [ -d /opt/theHarvester/.git ]; then
+    echo -e "${BLUE}Updating theHarvester.${NC}"
+    cd /opt/theHarvester || exit
+    # Prior "uv sync" can rewrite uv.lock and block git pull. Discard lock dirt only.
+    if ! git diff --quiet -- uv.lock 2>/dev/null \
+        || ! git diff --cached --quiet -- uv.lock 2>/dev/null; then
+        git restore --worktree --staged -- uv.lock 2>/dev/null \
+            || git checkout -- uv.lock 2>/dev/null \
+            || true
+    fi
+
+    if git pull; then
+        :
+    else
+        echo -e "${YELLOW}[!] theHarvester git pull failed (local changes?). Retrying after stash.${NC}"
+        git stash push -m "discover-update-theHarvester" --quiet 2>/dev/null || true
+        git pull || echo -e "${YELLOW}[!] theHarvester update failed. Check /opt/theHarvester.${NC}"
+        git stash pop --quiet 2>/dev/null || true
+    fi
+
+    f_theharvester_uv
+    echo
+else
+    echo -e "${YELLOW}Installing theHarvester.${NC}"
+    git clone https://github.com/laramies/theHarvester /opt/theHarvester
+    f_theharvester_uv
+    echo
+fi
+
+if [ -d /opt/theHarvester ]; then
+    chown -R root:root /opt/theHarvester
+fi
+
+if [ -n "$th_home" ] && [ -e "$th_home/theHarvester" ]; then
+    echo "Removing ${th_home}/theHarvester."
+    rm -rf "$th_home/theHarvester"
+    echo
+fi
+
+unset -f f_theharvester_uv f_theharvester_home
+unset th_home
+
 # TigerVNC client (vncviewer) — lightweight VNC viewer for operator desktops.
 if ! command -v vncviewer >/dev/null 2>&1 && ! command -v xtigervncviewer >/dev/null 2>&1; then
     echo -e "${YELLOW}Installing TigerVNC viewer.${NC}"
