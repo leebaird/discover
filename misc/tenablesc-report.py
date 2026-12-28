@@ -16,46 +16,11 @@ REPORT is the template name. When it is empty and only one template exists, that
 
 The workbook left-aligns each column, center-aligns the header, fills that header light green, and filters every column.
 Plugin and Port are stored as numbers.
-Port cells that are 0 are cleared. Exploit? cells that are No are cleared.
-A leading Plugin Output line is removed, along with a blank line under it.
-The next line loses its leading white space.
+Exploit? cells that are No are cleared.
+Port cells that are 0 are cleared.
 A blank Plugin Output cell is a single space.
-Four blank lines in a row become two.
-Two blank lines in a row become one.
-Fixed and Installed lose the bullet and the leading spaces.
-A Windows path bullet is removed.
-A spaced E:\\ bullet is removed.
-Two spaces before C:\\ are removed.
-Four spaces before SOFTWARE are removed.
-Two spaces before High Strength are removed.
-Two spaces before Install path are removed.
-Two spaces before Fixes are removed.
-Two spaces before Security End are removed.
-Two spaces before Time since are removed.
-Two spaces before Potential Vulnerability are removed.
-Two spaces before Component are removed.
-Two spaces before Missing patch are removed.
 The Ubuntu ESM lines are removed.
-The Redis INFO request line and the two blank lines under it are removed.
-The kernel reboot line is removed.
-A line that contains Nessus collected the following is removed.
-A line that contains Nessus was able to detect the vulnerability by is removed.
-A line that contains the snip marker is removed.
-The Ubuntu NOTE line is removed.
-The Red Hat subscription line is removed.
-The Extended Update Support repository line is removed.
-The paid RHEL subscription line is removed.
-The Redis Server heading is removed.
-A leading space before Response from and Detected Gateway is removed.
-Two spaces before Malware are removed.
-The End of support label loses its extra spaces.
-Two spaces before End of support are removed.
-Two spaces before Latest version are removed.
-Two spaces before SQL Server are removed.
-Four spaces before Remote version are removed.
 The Should be label loses its leading spaces and keeps two spaces between the words.
-Bullets before mDNS, SOFTWARE, SSLv2, SSLv3, and SYSTEM are removed.
-The hostname label is tightened to a single space before the colon.
 An empty See Also, CVE, or CVSS V3 Base Score cell is a single space.
 A CVSS V3 Base Score of 10.0 becomes 10.
 A Low, Medium, or High row that contains SEoL becomes Critical.
@@ -402,9 +367,29 @@ def clean_plugin_output(value: str) -> str:
         while end < len(lines) and not lines[end].strip():
             end += 1
         count = end - index
-        if count == 4:
-            collapsed.extend(["", ""])
+        if count == 5 or count == 4 or count == 3:
+            collapsed.append("")
         elif count == 2:
+            collapsed.append("")
+        else:
+            collapsed.extend(lines[index:end])
+        index = end
+    return "\n".join(collapsed)
+
+
+def collapse_three_to_five_blank_lines(value: str) -> str:
+    lines = value.splitlines()
+    collapsed = []
+    index = 0
+    while index < len(lines):
+        if lines[index].strip():
+            collapsed.append(lines[index])
+            index += 1
+            continue
+        end = index
+        while end < len(lines) and not lines[end].strip():
+            end += 1
+        if end - index in (3, 4, 5):
             collapsed.append("")
         else:
             collapsed.extend(lines[index:end])
@@ -498,43 +483,63 @@ def shape_rows(rows: list[list[str]]) -> tuple[list[list[str]], int]:
             kept_lines.append(lines[index])
             index += 1
         output = "\n".join(kept_lines).lstrip("\n")
+        output = collapse_three_to_five_blank_lines(output)
         output = output.replace("  - Fixed", "Fixed").replace("  - Installed", "Installed")
         for old, new in (
-            (" Detected Gateway", "Detected Gateway"),
-            (" Response from", "Response from"),
-            ("  Fixed", "Fixed"),
-            ("  Fixes", "Fixes"),
-            ("  Security End", "Security End"),
-            ("  Time since", "Time since"),
-            ("  Potential Vulnerability", "Potential Vulnerability"),
-            ("  Installed", "Installed"),
-            ("  Malware", "Malware"),
-            ("  End of  support", "End of support"),
-            ("  End of support", "End of support"),
-            ("  Latest version", "Latest version"),
-            ("  SQL Server", "SQL Server"),
-            ("    Remote version", "Remote version"),
-            ("    Should be", "Should  be"),
-            ("  Path", "Path"),
-            ("  Install path", "Install path"),
-            ("  Required", "Required"),
-            ("  RP", "RP"),
-            ("  Version", "Version"),
-            ("  - SYSTEM", "SYSTEM"),
             ("- C:\\", "C:\\"),
-            ("  C:\\", "C:\\"),
-            ("  - E:\\", "E:\\"),
-            ("  High Strength", "High Strength"),
-            ("  Component", "Component"),
-            ("  Missing patch", "Missing patch"),
             ("- Installed", "Installed"),
             ("- mDNS", "mDNS"),
             ("- SOFTWARE", "SOFTWARE"),
-            ("    SOFTWARE", "SOFTWARE"),
             ("- SSLv2", "SSLv2"),
             ("- SSLv3", "SSLv3"),
+            ("  - SYSTEM", "SYSTEM"),
             ("- SYSTEM", "SYSTEM"),
             ("hostname       :", "hostname :"),
+            (" Detected Gateway", "Detected Gateway"),
+            (" Response from", "Response from"),
+            ("  - E:\\", "E:\\"),
+            ("  C:\\", "C:\\"),
+            ("  Channel", "Channel"),
+            ("  Component", "Component"),
+            ("  CVE(s)", "CVE(s)"),
+            ("  Database", "Database"),
+            ("  End of  support", "End of support"),
+            ("  End of support", "End of support"),
+            ("  EOL Date", "EOL Date"),
+            ("  EOL URL", "EOL URL"),
+            ("  Fixes", "Fixes"),
+            ("  High Strength", "High Strength"),
+            ("  Install path", "Install path"),
+            ("  Installed", "Installed"),
+            ("  Instance", "Instance"),
+            ("  Latest version", "Latest version"),
+            ("  Malware", "Malware"),
+            ("  Minimum", "Minimum"),
+            ("  Missing", "Missing"),
+            ("  Oracle", "Oracle"),
+            ("  Package", "Package"),
+            ("  Path", "Path"),
+            ("  Port", "Port"),
+            ("  Potential", "Potential"),
+            ("  Required", "Required"),
+            ("  RP", "RP"),
+            ("  Security End", "Security End"),
+            ("  SQL Server", "SQL Server"),
+            ("  Support dates", "Support dates"),
+            ("    Supported", "Supported"),
+            ("  Supported", "Supported"),
+            ("  Time since", "Time since"),
+            ("  Value", "Value"),
+            ("  Version", "Version"),
+            ("    EOL", "EOL"),
+            ("  EOL", "EOL"),
+            ("    File", "File"),
+            ("    Fixed", "Fixed"),
+            ("  Fixed", "Fixed"),
+            ("    Remote version", "Remote version"),
+            ("    Should be", "Should  be"),
+            ("    SOFTWARE", "SOFTWARE"),
+            ("    XML", "XML"),
         ):
             output = output.replace(old, new)
         row[plugin_output] = output if output.strip() else " "
