@@ -1574,6 +1574,17 @@ fi
 #    echo
 #fi
 
+if ! command -v searchsploit &> /dev/null; then
+    echo -e "${YELLOW}Installing searchsploit.${NC}"
+
+    if [ ! -x /opt/exploitdb/searchsploit ]; then
+        git clone https://gitlab.com/exploit-database/exploitdb /opt/exploitdb
+    fi
+
+    ln -sf /opt/exploitdb/searchsploit /usr/local/bin/searchsploit
+    echo
+fi
+
 if [ -d /opt/SharpCollection/.git ]; then
     echo -e "${BLUE}Updating SharpCollection.${NC}"
     cd /opt/SharpCollection/ || exit ; git pull
@@ -1593,6 +1604,12 @@ fi
 if ! command -v sslscan &> /dev/null; then
     echo -e "${YELLOW}Installing sslscan.${NC}"
     apt install -y sslscan
+    echo
+fi
+
+if ! command -v ssh-audit &> /dev/null; then
+    echo -e "${YELLOW}Installing ssh-audit.${NC}"
+    apt install -y ssh-audit
     echo
 fi
 
