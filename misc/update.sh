@@ -776,15 +776,6 @@ if ! command -v dnstwist &> /dev/null; then
     echo
 fi
 
-if ! command -v docker &> /dev/null; then
-    echo -e "${YELLOW}Installing docker.${NC}"
-    apt install -y docker.io
-    systemctl disable docker docker.socket containerd >/dev/null 2>&1 || true
-    systemctl stop docker docker.socket containerd >/dev/null 2>&1 || true
-    echo -e "${YELLOW}Docker/containerd installed but not enabled at boot (start manually or via container scanner).${NC}"
-    echo
-fi
-
 if [ -d /opt/Domain-Hunter/.git ]; then
     echo -e "${BLUE}Updating Domain Hunter.${NC}"
     cd /opt/Domain-Hunter/ || exit ; git pull
