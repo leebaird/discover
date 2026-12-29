@@ -17,7 +17,7 @@ git.txt                    Clone and maintain git repos
 # Contents
 
 Download, Patch OS, Basic Tools, uv, Desktop Tuning, Discover Install, Snapshot,
-Discover Update, Scanner User Agents, Burp Browser Sandbox
+Discover Update, Resize Disk, Scanner User Agents, Burp Browser Sandbox
 
 
 # Download
@@ -126,3 +126,20 @@ Take a VM snapshot before further customization.
     ./discover.sh
 
 Option 18 (Update) — installs tool updates via misc/update.sh and rebuilds notes HTML.
+
+
+# Resize Disk
+
+Shut down your VM
+Virtual Machine > Settings > Hard Disk: enter at least a 10G increase > Close
+Start your VM > Open Terminal
+
+    gnome-disks
+
+Select your virtual HD on the left
+Select your main partition > select the gear > Resize
+Drag the slider all the way to the right
+Click Resize and enter your password
+Close Disks, then verify:
+
+    df -h /
