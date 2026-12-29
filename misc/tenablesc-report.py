@@ -16,9 +16,11 @@ REPORT is the template name. When it is empty and only one template exists, that
 
 The workbook left-aligns each column, center-aligns the header, fills that header light green, and filters every column.
 Plugin and Port are stored as numbers.
+CVSS V3 Base Score is stored as a number and center-aligned.
 Exploit? cells that are No are cleared.
 Port cells that are 0 are cleared.
 A blank Plugin Output cell is a single space.
+Canvas (CANVAS), Core Impact, and malware are removed from Exploit Frameworks.
 The Ubuntu ESM lines are removed.
 The Should be label loses its leading spaces and keeps two spaces between the words.
 An empty See Also, CVE, or CVSS V3 Base Score cell is a single space.
@@ -63,7 +65,9 @@ DROP_NAMES = {
     "ICMP Timestamp Request Remote Date Disclosure",
     "Ping the remote host",
 }
+DROP_FRAMEWORKS = {"Canvas (CANVAS)", "Core Impact", "malware"}
 INTEGER = re.compile(r"0|[1-9][0-9]*")
+NUMBER = re.compile(r"(?:0|[1-9][0-9]*)(?:\.[0-9]+)?")
 NUMBER_COLUMNS = {"plugin", "plugin id", "port"}
 UBUNTU_ESM_LINES = (
     "available in Ubuntu ESM repositories. Access to these package security updates",
@@ -418,6 +422,7 @@ def shape_rows(rows: list[list[str]]) -> tuple[list[list[str]], int]:
     cve = column_index(header, "CVE")
     cvss = column_index(header, "CVSS V3 Base Score")
     severity = column_index(header, "Severity")
+    frameworks = column_index(header, "Exploit Frameworks")
     missing = [
         label
         for label, index in (
@@ -512,19 +517,24 @@ def shape_rows(rows: list[list[str]]) -> tuple[list[list[str]], int]:
             ("  Install path", "Install path"),
             ("  Installed", "Installed"),
             ("  Instance", "Instance"),
+            ("  Issuer", "Issuer"),
             ("  Latest version", "Latest version"),
             ("  Malware", "Malware"),
             ("  Minimum", "Minimum"),
             ("  Missing", "Missing"),
+            ("  Not valid", "Not valid"),
             ("  Oracle", "Oracle"),
             ("  Package", "Package"),
             ("  Path", "Path"),
+            ("  Plugin", "Plugin"),
             ("  Port", "Port"),
             ("  Potential", "Potential"),
             ("  Required", "Required"),
             ("  RP", "RP"),
             ("  Security End", "Security End"),
+            ("  SID", "SID"),
             ("  SQL Server", "SQL Server"),
+            ("  Subject", "Subject"),
             ("  Support dates", "Support dates"),
             ("    Supported", "Supported"),
             ("  Supported", "Supported"),
@@ -543,6 +553,9 @@ def shape_rows(rows: list[list[str]]) -> tuple[list[list[str]], int]:
         ):
             output = output.replace(old, new)
         row[plugin_output] = output if output.strip() else " "
+        if frameworks is not None:
+            names = [name.strip() for name in row[frameworks].split(",")]
+            row[frameworks] = ", ".join(name for name in names if name and name not in DROP_FRAMEWORKS)
         for index in (see_also, cve, cvss):
             if not row[index].strip():
                 row[index] = " "
@@ -577,6 +590,7 @@ def write_workbook(rows: list[list[str]], xlsx_path: Path, plugin_name: int) -> 
         for index, label in enumerate(header)
         if label.strip().casefold() in NUMBER_COLUMNS
     }
+    cvss = column_index(header, "CVSS V3 Base Score")
     sheet: list[str] = [
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
         '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
@@ -596,9 +610,14 @@ def write_workbook(rows: list[list[str]], xlsx_path: Path, plugin_name: int) -> 
                 style = "1"
             elif index in numbers:
                 style = "2"
+            elif index == cvss:
+                style = "3"
             else:
                 style = "0"
             if row_number > 1 and index in numbers and INTEGER.fullmatch(value.strip()):
+                cells.append(f'<c r="{ref}" s="{style}" t="n"><v>{value.strip()}</v></c>')
+                continue
+            if row_number > 1 and index == cvss and NUMBER.fullmatch(value.strip()):
                 cells.append(f'<c r="{ref}" s="{style}" t="n"><v>{value.strip()}</v></c>')
                 continue
             if value == "":
@@ -657,10 +676,11 @@ def write_workbook(rows: list[list[str]], xlsx_path: Path, plugin_name: int) -> 
 </fills>
 <borders count="1"><border/></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="3">
+<cellXfs count="4">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left"/></xf>
 <xf numFmtId="0" fontId="0" fillId="2" borderId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf>
 <xf numFmtId="1" fontId="0" fillId="0" borderId="0" applyFont="1" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" applyFont="1" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="center"/></xf>
 </cellXfs>
 </styleSheet>
 """,
