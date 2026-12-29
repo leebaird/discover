@@ -456,7 +456,7 @@ PY
 
 f_update_cisa_kev
 
-# Refresh Microsoft Edge User-Agent for scanners (Nikto, Nmap, ffuf, Active, scripts).
+# Refresh Microsoft Edge User-Agent for scanners (ffuf, Nikto, Nmap, Active, scripts).
 # Primary source: jnrbsn user-agents JSON; backup: microlink top desktop list.
 # Soft-fail: keep existing resource/user-agent.txt if download fails.
 f_update_user_agent(){
@@ -576,51 +576,6 @@ PY
 
     echo "Saved $ua_file"
 
-    # Nikto — USERAGENT= when present (2.5+ also accepts -useragent CLI).
-    if [ -n "$nikto_cfg" ] && [ -f "$nikto_cfg" ] && [ -w "$nikto_cfg" ]; then
-        if grep -qE '^USERAGENT=' "$nikto_cfg"; then
-            # Use | delimiter; UA has no pipes.
-            sed -i "s|^USERAGENT=.*|USERAGENT=$ua|" "$nikto_cfg"
-        else
-            printf '\nUSERAGENT=%s\n' "$ua" >> "$nikto_cfg"
-        fi
-
-        echo "Updated Nikto USERAGENT in $nikto_cfg"
-    elif [ -n "$nikto_cfg" ] && [ -f "$nikto_cfg" ]; then
-        echo -e "${YELLOW}Nikto config not writable: $nikto_cfg${NC}"
-    fi
-
-    # Nmap NSE http library default User-Agent (best-effort across upgrades).
-    if [ -f "$nmap_http" ] && [ -w "$nmap_http" ]; then
-        if python3 - "$nmap_http" "$ua" <<'PY'
-import re, sys
-
-path, new_ua = sys.argv[1], sys.argv[2]
-text = open(path, encoding="utf-8", errors="replace").read()
-# stdnse.get_script_args('http.useragent') or "...."
-pattern = re.compile(
-    r"(stdnse\.get_script_args\(\s*['\"]http\.useragent['\"]\s*\)\s*or\s*)([\"'])(.*?)\2",
-    re.DOTALL,
-)
-match = pattern.search(text)
-if not match:
-    sys.exit(1)
-quote = match.group(2)
-escaped = new_ua.replace("\\", "\\\\").replace(quote, "\\" + quote)
-new_text, count = pattern.subn(r"\1" + quote + escaped + quote, text, count=1)
-if count != 1:
-    sys.exit(1)
-open(path, "w", encoding="utf-8").write(new_text)
-PY
-        then
-            echo "Updated Nmap default User-Agent in $nmap_http"
-        else
-            echo -e "${YELLOW}Could not patch Nmap http.lua User-Agent (pattern mismatch).${NC}"
-        fi
-    elif [ -f "$nmap_http" ]; then
-        echo -e "${YELLOW}Nmap http.lua not writable: $nmap_http${NC}"
-    fi
-
     # ffuf — per-user default headers in ~/.config/ffuf/ffufrc (no system-wide default).
     # Discover host-scan passes -H User-Agent from resource/user-agent.txt; ffufrc is for
     # bare/manual ffuf. Only patch the operator's home — never /root (ffuf is not run as root).
@@ -714,6 +669,51 @@ PY
         f_patch_ffuf_ua "$sudo_home" "$SUDO_USER" || true
     elif [ "$(id -u)" -ne 0 ]; then
         f_patch_ffuf_ua "$HOME" "$(id -un)" || true
+    fi
+
+    # Nikto — USERAGENT= when present (2.5+ also accepts -useragent CLI).
+    if [ -n "$nikto_cfg" ] && [ -f "$nikto_cfg" ] && [ -w "$nikto_cfg" ]; then
+        if grep -qE '^USERAGENT=' "$nikto_cfg"; then
+            # Use | delimiter; UA has no pipes.
+            sed -i "s|^USERAGENT=.*|USERAGENT=$ua|" "$nikto_cfg"
+        else
+            printf '\nUSERAGENT=%s\n' "$ua" >> "$nikto_cfg"
+        fi
+
+        echo "Updated Nikto USERAGENT in $nikto_cfg"
+    elif [ -n "$nikto_cfg" ] && [ -f "$nikto_cfg" ]; then
+        echo -e "${YELLOW}Nikto config not writable: $nikto_cfg${NC}"
+    fi
+
+    # Nmap NSE http library default User-Agent (best-effort across upgrades).
+    if [ -f "$nmap_http" ] && [ -w "$nmap_http" ]; then
+        if python3 - "$nmap_http" "$ua" <<'PY'
+import re, sys
+
+path, new_ua = sys.argv[1], sys.argv[2]
+text = open(path, encoding="utf-8", errors="replace").read()
+# stdnse.get_script_args('http.useragent') or "...."
+pattern = re.compile(
+    r"(stdnse\.get_script_args\(\s*['\"]http\.useragent['\"]\s*\)\s*or\s*)([\"'])(.*?)\2",
+    re.DOTALL,
+)
+match = pattern.search(text)
+if not match:
+    sys.exit(1)
+quote = match.group(2)
+escaped = new_ua.replace("\\", "\\\\").replace(quote, "\\" + quote)
+new_text, count = pattern.subn(r"\1" + quote + escaped + quote, text, count=1)
+if count != 1:
+    sys.exit(1)
+open(path, "w", encoding="utf-8").write(new_text)
+PY
+        then
+            echo "Updated Nmap default User-Agent in $nmap_http"
+        else
+            echo -e "${YELLOW}Could not patch Nmap http.lua User-Agent (pattern mismatch).${NC}"
+        fi
+    elif [ -f "$nmap_http" ]; then
+        echo -e "${YELLOW}Nmap http.lua not writable: $nmap_http${NC}"
     fi
 
     echo
