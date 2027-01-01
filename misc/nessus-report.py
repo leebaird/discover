@@ -5,6 +5,8 @@
 """Download the latest Nessus Pro scan.
 
 Also write ip:port files for the discovered HTTP services and the discovered HTTPS services.
+Hostname is the NetBIOS computer name from plugin 42410.
+Rows for plugin 19506 are removed.
 
 On the first run, create ~/.discover/nessus with mode 600:
 
@@ -55,6 +57,7 @@ COLUMN_ORDER = (
     "Severity",
     "IP Address",
     "Port",
+    "Hostname",
     "Plugin Output",
     "Description",
     "Solution",
@@ -83,6 +86,7 @@ DROP_NAMES = {
     "ICMP Timestamp Request Remote Date Disclosure",
     "Ping the remote host",
 }
+DROP_PLUGINS = {"19506"}
 REPLACE_VALUES = {
     "Severity": {"None": "Info"},
     "Solution": {"n/a": " ", "N/A": " "},
@@ -96,6 +100,7 @@ COLUMN_WIDTHS = {
     "Vulnerability": 75,
     "IP Address": 16,
     "Port": 8,
+    "Hostname": 40,
     "Description": 15,
     "Plugin Output": 15,
     "Solution": 15,
@@ -109,6 +114,8 @@ NUMBER_COLUMNS = {"CVSS v3"}
 HTTP_SERVICES = {"http", "https", "www"}
 HTTPS_PORTS = {443, 8443, 4443, 9443, 10443, 7443, 8843, 5986}
 SERVICE_PLUGIN = 22964
+NETBIOS_PLUGIN = 42410
+COMPUTER_NAME = re.compile(r"^\s*(\S+)\s+=\s+Computer name\s*$", re.MULTILINE)
 PORT_LABEL = re.compile(r"^(\d+)\s*/\s*([^/\s]+)\s*/\s*(.*?)\s*$")
 
 
@@ -291,7 +298,42 @@ def http_targets(payload: dict) -> tuple[list[str], list[str]]:
     return http, https
 
 
-def shape_csv(raw: bytes) -> bytes:
+def host_names(base: str, scan_id: object, access_key: str, secret_key: str) -> dict[str, str]:
+    raw, _ = nessus_request(
+        f"{base}/scans/{scan_id}/plugins/{NETBIOS_PLUGIN}",
+        access_key,
+        secret_key,
+    )
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except json.JSONDecodeError:
+        die("Nessus did not return NetBIOS name results.")
+    names: dict[str, str] = {}
+    outputs = payload.get("outputs") if isinstance(payload, dict) else None
+    if not isinstance(outputs, list):
+        return names
+    for item in outputs:
+        if not isinstance(item, dict):
+            continue
+        match = COMPUTER_NAME.search(str(item.get("plugin_output") or ""))
+        if match is None:
+            continue
+        ports = item.get("ports")
+        if not isinstance(ports, dict):
+            continue
+        for hosts in ports.values():
+            if not isinstance(hosts, list):
+                continue
+            for host in hosts:
+                if not isinstance(host, dict):
+                    continue
+                address = str(host.get("hostname") or "").strip()
+                if address:
+                    names[address] = match.group(1)
+    return names
+
+
+def shape_csv(raw: bytes, names_by_ip: dict[str, str] | None = None) -> bytes:
     try:
         text = raw.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -322,16 +364,26 @@ def shape_csv(raw: bytes) -> bytes:
             ordered.append((source, name))
     indexes = [source for source, _ in ordered]
     names = [name for _, name in ordered]
+    if "Port" in names and "Hostname" not in names:
+        port_at = names.index("Port") + 1
+        names.insert(port_at, "Hostname")
+        indexes.insert(port_at, -1)
     buffer = io.StringIO(newline="")
     writer = csv.writer(buffer)
     writer.writerow(names)
     width = len(header)
     name_index = names.index("Vulnerability") if "Vulnerability" in names else None
+    plugin_index = names.index("Plugin") if "Plugin" in names else None
+    ip_index = names.index("IP Address") if "IP Address" in names else None
+    host_index = names.index("Hostname") if "Hostname" in names else None
+    lookup = names_by_ip or {}
     shaped_rows = []
     for row in reader:
         if len(row) < width:
             row = row + [""] * (width - len(row))
-        shaped = [row[index] for index in indexes]
+        shaped = [row[index] if index >= 0 else "" for index in indexes]
+        if host_index is not None and ip_index is not None:
+            shaped[host_index] = lookup.get(shaped[ip_index].strip(), "")
         for index, column in enumerate(names):
             if column == "Plugin Output":
                 shaped[index] = collapse_blank_rows(shaped[index].lstrip())
@@ -341,6 +393,8 @@ def shape_csv(raw: bytes) -> bytes:
             elif shaped[index] in CLEAR_VALUES.get(column, ()):
                 shaped[index] = ""
         if name_index is not None and shaped[name_index] in DROP_NAMES:
+            continue
+        if plugin_index is not None and shaped[plugin_index] in DROP_PLUGINS:
             continue
         shaped_rows.append(shaped)
     if name_index is not None:
@@ -557,7 +611,7 @@ def main() -> None:
     )
     DOWNLOADS.mkdir(parents=True, exist_ok=True)
     dest = DOWNLOADS / f"{safe_name(name)}-{when}.csv"
-    dest.write_bytes(shape_csv(raw))
+    dest.write_bytes(shape_csv(raw, host_names(base, scan_id, access_key, secret_key)))
     workbook = dest.with_suffix(".xlsx")
     csv_to_xlsx(dest, workbook, name)
     dest.unlink()
